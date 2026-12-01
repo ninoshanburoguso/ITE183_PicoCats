@@ -1,0 +1,449 @@
+include("lib/http.bzg");
+
+var server = http(8080, 16, 8, 0, 16);
+var maxPlayers = 8;
+
+var catNames = [
+    "Hikari",
+    "Yuki",
+    "CCS Miming",
+    "CSM Whiskers",
+    "COE Tiger",
+    "CBAA Mocha",
+    "CASS Tortie",
+    "CED Ginger"
+];
+var catColors = ["#fff8e7", "#f4a261", "#6d4c41", "#457b9d", "#e76f51", "#b08968", "#8d6e63", "#e07a5f"];
+
+var playerActive = [0, 0, 0, 0, 0, 0, 0, 0];
+var playerName = ["", "", "", "", "", "", "", ""];
+var playerCat = [0, 1, 2, 3, 4, 5, 6, 7];
+var playerX = [60, 95, 130, 165, 200, 235, 270, 305];
+var playerY = [424, 424, 424, 424, 424, 424, 424, 424];
+var playerVx = [0, 0, 0, 0, 0, 0, 0, 0];
+var playerFacing = [1, 1, 1, 1, 1, 1, 1, 1];
+var playerPushDir = [0, 0, 0, 0, 0, 0, 0, 0];
+var playerAtDoor = [0, 0, 0, 0, 0, 0, 0, 0];
+
+// Shared Campus Stage State (Stations A to E)
+var currentLevel = 1;
+var totalLevels = 5;
+var crateX = 240;
+var crateY = 384;
+var crateSunk = 0;
+var switchTimer = 0;
+var keyHolder = -1; // -1 = floating, 0..7 = playerId, 99 = door unlocked
+var keyX = 95;
+var keyY = 305;
+var doorX = 835;
+var doorY = 288;
+
+function countActivePlayers() {
+    var count = 0;
+    for (var i = 0; i < maxPlayers; i = i + 1) {
+        if (playerActive[i] == 1) {
+            count = count + 1;
+        }
+    }
+    return count;
+}
+
+function initLevel(lvl) {
+    currentLevel = lvl;
+    keyHolder = -1;
+    switchTimer = 0;
+    crateSunk = 0;
+
+    if (lvl == 1) {
+        // Station A: National Highway Entrance & MSU-IIT Lawn
+        crateX = 240;
+        crateY = 384;
+        keyX = 95;
+        keyY = 305;
+        doorX = 835;
+        doorY = 288;
+    } else if (lvl == 2) {
+        // Station B: College of Computer Studies & CSM Courtyard
+        crateX = 140;
+        crateY = 384;
+        keyX = 635;
+        keyY = 408;
+        doorX = 835;
+        doorY = 264;
+    } else if (lvl == 3) {
+        // Station C: Institute Canteen & ETC Old Building Complex
+        crateX = 160;
+        crateY = 384;
+        keyX = 565;
+        keyY = 220;
+        doorX = 835;
+        doorY = 199;
+    } else if (lvl == 4) {
+        // Station D: College of Engineering & Technology Complex
+        crateX = 80;
+        crateY = 384;
+        keyX = 577;
+        keyY = 200;
+        doorX = 835;
+        doorY = 249;
+    } else {
+        // Station E: MSU-IIT Gymnasium Dome
+        crateX = 165;
+        crateY = 384;
+        keyX = 440;
+        keyY = 175;
+        doorX = 835;
+        doorY = 224;
+    }
+
+    for (var i = 0; i < maxPlayers; i = i + 1) {
+        playerX[i] = 48 + (i * 28);
+        playerY[i] = 424;
+        playerVx[i] = 0;
+        playerPushDir[i] = 0;
+        playerAtDoor[i] = 0;
+    }
+}
+
+function getField(obj, key) {
+    if (regex("\"" + key + "\":", stringifyJSON(obj)) == "") {
+        return null;
+    }
+    try {
+        return obj[key];
+    } catch (error) {
+        return null;
+    }
+}
+
+function broadcast(payload) {
+    for (var i = 0; i < maxPlayers; i = i + 1) {
+        if (playerActive[i] == 1) {
+            server.send(i, payload);
+        }
+    }
+}
+
+function broadcastState() {
+    var activeCount = countActivePlayers();
+    var playersJson = "[";
+    var first = 1;
+    var atDoorCount = 0;
+
+    for (var i = 0; i < maxPlayers; i = i + 1) {
+        if (playerActive[i] == 1) {
+            if (first == 0) {
+                playersJson = playersJson + ",";
+            }
+            if (playerAtDoor[i] == 1) {
+                atDoorCount = atDoorCount + 1;
+            }
+            var cIdx = playerCat[i];
+            playersJson = playersJson + stringifyJSON({
+                id: i,
+                name: playerName[i],
+                catIndex: cIdx,
+                color: catColors[cIdx],
+                x: playerX[i],
+                y: playerY[i],
+                vx: playerVx[i],
+                facing: playerFacing[i],
+                atDoor: playerAtDoor[i]
+            });
+            first = 0;
+        }
+    }
+    playersJson = playersJson + "]";
+
+    var switchActive = 0;
+    if (switchTimer > 0) {
+        switchActive = 1;
+    }
+
+    var metaJson = stringifyJSON({
+        kind: "state",
+        level: currentLevel,
+        activeCount: activeCount,
+        atDoorCount: atDoorCount,
+        crateX: crateX,
+        crateY: crateY,
+        crateSunk: crateSunk,
+        switchActive: switchActive,
+        keyHolder: keyHolder,
+        keyX: keyX,
+        keyY: keyY,
+        doorX: doorX,
+        doorY: doorY
+    });
+    var trimmed = substr(metaJson, 0, metaJson.size - 1);
+    broadcast(trimmed + ",\"players\":" + playersJson + "}");
+}
+
+server.get = function (path, request) {
+    server.addHeader("Cache-Control: no-store");
+    if (path == "/") {
+        server.sendFile("public/index.html");
+    } else {
+        server.sendResponse("Not found.", "text/plain", 404);
+    }
+    gc();
+};
+
+server.onConnect = function (clientId, path) {
+    if (path != "/game" || clientId < 0 || clientId >= maxPlayers) {
+        server.close(clientId);
+        gc();
+        return;
+    }
+    if (countActivePlayers() == 0) {
+        initLevel(1);
+    }
+    playerActive[clientId] = 1;
+    playerCat[clientId] = clientId % 8;
+    playerName[clientId] = catNames[playerCat[clientId]];
+    playerX[clientId] = 48 + (clientId * 28);
+    playerY[clientId] = 424;
+    playerVx[clientId] = 0;
+    playerFacing[clientId] = 1;
+    playerPushDir[clientId] = 0;
+    playerAtDoor[clientId] = 0;
+
+    server.send(clientId, stringifyJSON({
+        kind: "welcome",
+        id: clientId,
+        catIndex: playerCat[clientId],
+        name: playerName[clientId],
+        x: playerX[clientId],
+        y: playerY[clientId]
+    }));
+    broadcast(stringifyJSON({
+        kind: "notice",
+        text: playerName[clientId] + " joined the campus squad!"
+    }));
+    broadcastState();
+    gc();
+};
+
+server.onData = function (message, clientId) {
+    if (clientId < 0 || clientId >= maxPlayers || playerActive[clientId] != 1) {
+        return;
+    }
+    var incoming = parseJSON(message);
+    if (incoming.type != "object") {
+        return;
+    }
+    var kind = getField(incoming, "kind");
+
+    if (kind == "customize") {
+        var newName = getField(incoming, "name");
+        var newCat = getField(incoming, "catIndex");
+        if (newCat.type == "number" && newCat >= 0 && newCat < 8) {
+            playerCat[clientId] = int(newCat);
+        }
+        if (newName.type == "string" && newName.size > 0 && newName.size <= 24) {
+            playerName[clientId] = newName;
+        }
+        broadcastState();
+    } else if (kind == "set_level") {
+        var targetLvl = getField(incoming, "level");
+        if (targetLvl.type == "number" && targetLvl >= 1 && targetLvl <= totalLevels) {
+            initLevel(int(targetLvl));
+            broadcast(stringifyJSON({
+                kind: "notice",
+                text: playerName[clientId] + " switched to Station " + int(targetLvl) + "!"
+            }));
+            broadcastState();
+        }
+    } else if (kind == "reset") {
+        if (keyHolder == clientId) {
+            keyHolder = -1;
+        }
+        initLevel(currentLevel);
+        broadcast(stringifyJSON({
+            kind: "notice",
+            text: playerName[clientId] + " reset the stage!"
+        }));
+        broadcastState();
+    } else if (kind == "move") {
+        var nx = getField(incoming, "x");
+        var ny = getField(incoming, "y");
+        var nvx = getField(incoming, "vx");
+        var nfacing = getField(incoming, "facing");
+        var npush = getField(incoming, "pushDir");
+
+        if (nx.type == "number" && ny.type == "number") {
+            if (nx < 20) { nx = 20; }
+            if (nx > 880) { nx = 880; }
+            playerX[clientId] = int(nx);
+            playerY[clientId] = int(ny);
+            if (nvx.type == "number") { playerVx[clientId] = int(nvx); }
+            if (nfacing.type == "number") { playerFacing[clientId] = int(nfacing); }
+            if (npush.type == "number") { playerPushDir[clientId] = int(npush); }
+
+            var activeCount = countActivePlayers();
+
+            // 1. Floor Button Switch Logic per Campus Landmark
+            var hasButton = 0;
+            var btnX = 0;
+            var btnY = 0;
+            if (currentLevel == 2) {
+                hasButton = 1;
+                btnX = 412;
+                btnY = 304;
+            } else if (currentLevel == 4) {
+                hasButton = 1;
+                btnX = 575;
+                btnY = 297;
+            } else if (currentLevel == 5) {
+                hasButton = 1;
+                btnX = 440;
+                btnY = 272;
+            }
+
+            if (hasButton == 1) {
+                var pressed = 0;
+                for (var p = 0; p < maxPlayers; p = p + 1) {
+                    if (playerActive[p] == 1) {
+                        var pdx = playerX[p] - btnX;
+                        var pdy = playerY[p] - btnY;
+                        if (pdx >= -34 && pdx <= 34 && pdy >= -26 && pdy <= 26) {
+                            pressed = 1;
+                        }
+                    }
+                }
+                if (pressed == 1) {
+                    switchTimer = 150;
+                } else if (switchTimer > 0) {
+                    switchTimer = switchTimer - 1;
+                }
+            }
+
+            // 2. Ground-Contact Numbered Push-Block Physics
+            if (crateSunk == 0) {
+                var minCrateX = 125;
+                var maxCrateX = 385;
+                if (currentLevel == 3) {
+                    minCrateX = 110;
+                    maxCrateX = 240;
+                } else if (currentLevel == 5) {
+                    minCrateX = 110;
+                    maxCrateX = 245;
+                }
+
+                var pushLeft = 0;
+                var pushRight = 0;
+                for (var c = 0; c < maxPlayers; c = c + 1) {
+                    if (playerActive[c] == 1) {
+                        var dyCrate = playerY[c] - crateY;
+                        if (dyCrate >= -8 && dyCrate <= 48) {
+                            var gapLeft = crateX - playerX[c];
+                            var gapRight = playerX[c] - (crateX + 56);
+                            if (gapLeft >= 6 && gapLeft <= 26 && (playerPushDir[c] > 0 || playerVx[c] > 0)) {
+                                pushRight = pushRight + 1;
+                            }
+                            if (gapRight >= 6 && gapRight <= 26 && (playerPushDir[c] < 0 || playerVx[c] < 0)) {
+                                pushLeft = pushLeft + 1;
+                            }
+                        }
+                    }
+                }
+
+                var needed = activeCount;
+                if (needed < 1) { needed = 1; }
+                if (needed > 4) { needed = 4; }
+
+                if (pushRight >= needed && crateX < maxCrateX) {
+                    crateX = crateX + 5;
+                }
+                if (pushLeft >= needed && crateX > minCrateX) {
+                    crateX = crateX - 5;
+                }
+
+                // In Station A, pushing the block into the Lawn Canal sinks it flush as a bridge
+                if (currentLevel == 1 && crateX >= 382) {
+                    crateX = 384;
+                    crateY = 440;
+                    crateSunk = 1;
+                    broadcast(stringifyJSON({
+                        kind: "notice",
+                        text: "Lawn Canal bridged! Cross to Main Library!"
+                    }));
+                }
+            }
+
+            // 3. Key Pickup & Pico Park Exit Door Unlock Logic
+            if (keyHolder == -1) {
+                var kdx = playerX[clientId] - keyX;
+                var kdy = playerY[clientId] - keyY;
+                if ((kdx * kdx + kdy * kdy) <= 1225) {
+                    keyHolder = clientId;
+                    broadcast(stringifyJSON({
+                        kind: "notice",
+                        text: playerName[clientId] + " picked up the Campus Key!"
+                    }));
+                }
+            } else if (keyHolder == clientId) {
+                var ddx = playerX[clientId] - doorX;
+                var ddy = playerY[clientId] - (doorY + 28);
+                if (ddx >= -38 && ddx <= 38 && ddy >= -46 && ddy <= 46) {
+                    keyHolder = 99;
+                    broadcast(stringifyJSON({
+                        kind: "notice",
+                        text: "Door unlocked! Gather all cats at the door!"
+                    }));
+                }
+            }
+
+            // 4. All-Cats-In-Door Clear Check (Pico Park 0/N -> N/N counter)
+            if (keyHolder == 99) {
+                var allReady = 1;
+                for (var d = 0; d < maxPlayers; d = d + 1) {
+                    if (playerActive[d] == 1) {
+                        var adx = playerX[d] - doorX;
+                        var ady = playerY[d] - (doorY + 28);
+                        if (adx >= -38 && adx <= 38 && ady >= -46 && ady <= 46) {
+                            playerAtDoor[d] = 1;
+                        } else {
+                            playerAtDoor[d] = 0;
+                            allReady = 0;
+                        }
+                    }
+                }
+                if (allReady == 1 && activeCount > 0) {
+                    var nextLvl = currentLevel + 1;
+                    if (nextLvl > totalLevels) {
+                        nextLvl = 1;
+                    }
+                    initLevel(nextLvl);
+                    broadcast(stringifyJSON({
+                        kind: "level_clear",
+                        nextLevel: nextLvl
+                    }));
+                }
+            }
+
+            broadcastState();
+        }
+    }
+    gc();
+};
+
+server.onDisconnect = function (clientId) {
+    if (clientId >= 0 && clientId < maxPlayers && playerActive[clientId] == 1) {
+        var leftName = playerName[clientId];
+        playerActive[clientId] = 0;
+        playerAtDoor[clientId] = 0;
+        if (keyHolder == clientId) {
+            keyHolder = -1;
+        }
+        broadcast(stringifyJSON({
+            kind: "notice",
+            text: leftName + " left the campus."
+        }));
+        broadcastState();
+    }
+    gc();
+};
+
+print("IIT Paws Park (Pico Park x MSU-IIT Campus Edition) running at http://localhost:8080");
+server.run();

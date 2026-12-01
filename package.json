@@ -1,0 +1,11 @@
+{
+  "name": "ite183-final-iit-paws-park",
+  "version": "0.1.0",
+  "description": "Phase 1 Prototype: MSU-IIT Cats Cooperative Puzzle Platformer in Bonezegei",
+  "scripts": {
+    "start": "bonezegei app.bzg"
+  },
+  "dependencies": {
+    "http": "*"
+  }
+}

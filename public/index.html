@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IIT Paws Park — MSU-IIT Campus Co-op</title>
+  <style>
+    :root {
+      --bg-outer: #f5efe6;
+      --bg-card: #fffdf9;
+      --ink: #2c1d18;
+      --muted: #6d5850;
+      --border: #dfd3c3;
+      --iit-maroon: #7b1113;
+      --iit-gold: #f2cc8f;
+      --pico-coral: #ff7a59;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--bg-outer);
+      padding: 1.1rem;
+    }
+
+    .shell {
+      max-width: 78rem;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--iit-maroon) 0%, #4a1516 100%);
+      color: #fffdf9;
+      padding: 0.85rem 1.35rem;
+      border-radius: 0.9rem;
+      border-bottom: 3px solid var(--iit-gold);
+      box-shadow: 0 6px 18px rgba(44, 29, 24, 0.10);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.18rem;
+      letter-spacing: -0.01em;
+    }
+
+    .sub {
+      margin: 0.12rem 0 0;
+      font-size: 0.76rem;
+      color: #f3dfd8;
+    }
+
+    .hud-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .pill {
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(255, 253, 249, 0.14);
+      border: 1px solid rgba(255, 253, 249, 0.25);
+    }
+
+    .pill.gold {
+      background: rgba(242, 204, 143, 0.24);
+      border-color: rgba(242, 204, 143, 0.6);
+      color: #fff5dc;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 18rem;
+      gap: 1rem;
+      margin-top: 1rem;
+      align-items: start;
+    }
+
+    .stage-card, .side-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 0.95rem;
+      padding: 1rem;
+      box-shadow: 0 2px 10px rgba(44, 29, 24, 0.04);
+    }
+
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #fffdf7;
+      border: 3px solid var(--ink);
+      border-radius: 0.65rem;
+    }
+
+    .toolbar {
+      margin-top: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .cat-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    input, select {
+      padding: 0.48rem 0.68rem;
+      border: 1px solid #cbbba8;
+      border-radius: 0.55rem;
+      font: inherit;
+      font-size: 0.84rem;
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    button {
+      padding: 0.48rem 0.85rem;
+      border: 0;
+      border-radius: 0.55rem;
+      background: var(--iit-maroon);
+      color: #fffdf9;
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: #5e0c0e; }
+
+    button.secondary {
+      background: #5d4037;
+    }
+
+    button.secondary:hover { background: #3e2723; }
+
+    .controls-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    kbd {
+      padding: 0.1rem 0.36rem;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1px solid #cbbba8;
+      border-bottom-width: 2px;
+      border-radius: 0.3rem;
+      color: var(--ink);
+    }
+
+    .side-card h2 {
+      margin: 0 0 0.7rem;
+      font-size: 0.94rem;
+    }
+
+    #cat-roster {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    #cat-roster li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.48rem 0.68rem;
+      background: #faf6f0;
+      border: 1px solid var(--border);
+      border-radius: 0.55rem;
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+
+    .cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .swatch {
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      flex: none;
+    }
+
+    .door-badge {
+      font-size: 0.7rem;
+      padding: 0.12rem 0.42rem;
+      border-radius: 999px;
+      background: #d8f3dc;
+      color: #1b4332;
+    }
+
+    #feed {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      max-height: 11.5rem;
+      overflow-y: auto;
+      font-size: 0.78rem;
+    }
+
+    #feed li {
+      padding: 0.38rem 0.55rem;
+      background: #faf6f0;
+      border: 1px solid #ebe1d3;
+      border-radius: 0.45rem;
+      color: #4e3b34;
+    }
+
+    @media (max-width: 880px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>IIT Paws Park — MSU-IIT Campus Co-op</h1>
+        <p class="sub">National Highway Entrance &rarr; Station A–E Campus Route &rarr; MSU-IIT Gymnasium Dome</p>
+      </div>
+      <div class="hud-pills">
+        <span class="pill gold" id="stage-pill">Station A: MSU-IIT Lawn</span>
+        <span class="pill" id="mode-pill">1 Cat Squad</span>
+        <span class="pill" id="conn-pill">Disconnected</span>
+        <span class="pill" id="fps-pill">0 FPS</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="stage-card">
+        <canvas id="game" width="900" height="500"></canvas>
+        <div class="toolbar">
+          <form class="cat-form" id="cat-form">
+            <select id="cat-select" aria-label="Select MSU-IIT Cat">
+              <option value="0">Hikari</option>
+              <option value="1">Yuki</option>
+              <option value="2">CCS Miming</option>
+              <option value="3">CSM Whiskers</option>
+              <option value="4">COE Tiger</option>
+              <option value="5">CBAA Mocha</option>
+              <option value="6">CASS Tortie</option>
+              <option value="7">CED Ginger</option>
+            </select>
+            <input id="cat-name" maxlength="24" placeholder="Custom nickname">
+            <button type="submit">Update Cat</button>
+            <select id="stage-select" aria-label="Jump to Campus Station">
+              <option value="1">Station A: MSU-IIT Lawn &amp; Main Library</option>
+              <option value="2">Station B: CCS Wing &amp; CSM Courtyard</option>
+              <option value="3">Station C: Institute Canteen &amp; ETC Complex</option>
+              <option value="4">Station D: College of Engineering</option>
+              <option value="5">Station E: MSU-IIT Gymnasium Dome</option>
+            </select>
+            <button type="button" class="secondary" id="reset-btn">Reset (R)</button>
+          </form>
+          <div class="controls-legend">
+            <span><kbd>A</kbd><kbd>D</kbd> Walk &amp; Push</span>
+            <span><kbd>W</kbd>/<kbd>Space</kbd> Jump &amp; Stack</span>
+            <span><kbd>R</kbd> Reset</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="side-stack">
+        <aside class="side-card">
+          <h2>MSU-IIT Cat Squad</h2>
+          <ul id="cat-roster"></ul>
+        </aside>
+
+        <aside class="side-card">
+          <h2>Campus Route Log</h2>
+          <ul id="feed"></ul>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const stagePill = document.getElementById("stage-pill");
+    const modePill = document.getElementById("mode-pill");
+    const connPill = document.getElementById("conn-pill");
+    const fpsPill = document.getElementById("fps-pill");
+    const rosterList = document.getElementById("cat-roster");
+    const feedList = document.getElementById("feed");
+    const catSelect = document.getElementById("cat-select");
+    const stageSelect = document.getElementById("stage-select");
+    const catNameInput = document.getElementById("cat-name");
+
+    const CAT_PALETTE = [
+      { body: "#fff8e7", ear: "#f2cc8f", collar: "#7b1113" },
+      { body: "#f4a261", ear: "#2b2d42", collar: "#7b1113" },
+      { body: "#6d4c41", ear: "#3e2723", collar: "#f2cc8f" },
+      { body: "#457b9d", ear: "#1d3557", collar: "#f2cc8f" },
+      { body: "#e76f51", ear: "#9b2226", collar: "#fffdf9" },
+      { body: "#b08968", ear: "#7f5539", collar: "#7b1113" },
+      { body: "#8d6e63", ear: "#4e342e", collar: "#f2cc8f" },
+      { body: "#e07a5f", ear: "#9e2a2b", collar: "#fffdf9" }
+    ];
+
+    const CAMPUS_STAGES = {
+      1: {
+        short: "Station A: MSU-IIT Lawn",
+        title: "STATION A • NATIONAL HIGHWAY ENTRANCE & MSU-IIT LAWN"
+      },
+      2: {
+        short: "Station B: CCS & CSM",
+        title: "STATION B • COLLEGE OF COMPUTER STUDIES & CSM COURTYARD"
+      },
+      3: {
+        short: "Station C: Canteen & ETC",
+        title: "STATION C • INSTITUTE CANTEEN & ETC OLD BUILDING COMPLEX"
+      },
+      4: {
+        short: "Station D: Engineering",
+        title: "STATION D • COLLEGE OF ENGINEERING & TECHNOLOGY COMPLEX"
+      },
+      5: {
+        short: "Station E: Gymnasium Dome",
+        title: "STATION E • MSU-IIT GYMNASIUM DOME SUMMIT"
+      }
+    };
+
+    const keys = {};
+    const remoteCats = new Map();
+    let socket = null;
+    let myId = null;
+
+    const localCat = {
+      x: 60,
+      y: 424,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      pushDir: 0,
+      catIndex: 0,
+      name: "Hikari",
+      onGround: false,
+      atDoor: 0
+    };
+
+    const world = {
+      level: 1,
+      activeCount: 1,
+      atDoorCount: 0,
+      crateX: 240,
+      crateY: 384,
+      crateSunk: 0,
+      switchActive: 0,
+      keyHolder: -1,
+      keyX: 95,
+      keyY: 305,
+      keyRenderX: 95,
+      keyRenderY: 305,
+      doorX: 835,
+      doorY: 288,
+      bannerTimer: 0,
+      bannerText: "",
+      animTime: 0
+    };
+
+    function addFeed(text) {
+      const li = document.createElement("li");
+      li.textContent = text;
+      feedList.prepend(li);
+      while (feedList.children.length > 7) {
+        feedList.lastChild.remove();
+      }
+    }
+
+    // Verified non-overlapping picoParkClone room layouts (~75px jump apex)
+    function getStageGeometry() {
+      if (world.level === 1) {
+        // Station A: National Highway Entrance, MSU-IIT Lawn, Office of the Chancellor & Main Library
+        const platforms = [
+          { x: 0, y: 440, w: 380, h: 60, label: "MSU-IIT LAWN" },
+          { x: 444, y: 440, w: 216, h: 60, label: "LIBRARY PLAZA" },
+          { x: 660, y: 392, w: 65, h: 108, label: "STEPS" },
+          { x: 725, y: 344, w: 175, h: 156, label: "MAIN LIBRARY" },
+          { x: 35, y: 340, w: 175, h: 22, label: "OFFICE OF THE CHANCELLOR" },
+          { x: world.crateX, y: world.crateY, w: 56, h: 56, isCrate: true }
+        ];
+        return {
+          platforms,
+          hazard: { x: 380, y: 468, w: 64, h: 32, label: "LAWN CANAL" },
+          button: null,
+          gate: null,
+          movingPlat: null
+        };
+      } else if (world.level === 2) {
+        // Station B: College of Computer Studies, CSM Courtyard & CSM East Gate
+        const platforms = [
+          { x: 0, y: 440, w: 900, h: 60, label: "COLLEGE OF COMPUTER STUDIES" },
+          { x: 150, y: 376, w: 130, h: 22, label: "CCS WING" },
+          { x: 320, y: 312, w: 185, h: 22, label: "CSM COURTYARD" },
+          { x: 685, y: 380, w: 55, h: 60, label: "STEP" },
+          { x: 740, y: 320, w: 160, h: 180, label: "CSM EAST GATE" }
+        ];
+        return {
+          platforms,
+          hazard: null,
+          button: { x: 388, y: 304, w: 48, h: 8, label: "GATE SWITCH" },
+          gate: { x: 560, y: 312, w: 22, h: 128, open: world.switchActive === 1 },
+          movingPlat: null
+        };
+      } else if (world.level === 3) {
+        // Station C: Institute Canteen, KASAMA Plaza, ETC Old Building Complex & CBAA Overlook
+        const platforms = [
+          { x: 0, y: 440, w: 900, h: 60, label: "INSTITUTE CANTEEN" },
+          { x: 265, y: 345, w: 180, h: 22, label: "KASAMA PLAZA" },
+          { x: 475, y: 255, w: 185, h: 22, label: "ETC OLD BUILDING COMPLEX" },
+          { x: 720, y: 255, w: 180, h: 245, label: "CBAA OVERLOOK" },
+          { x: world.crateX, y: world.crateY, w: 56, h: 56, isCrate: true }
+        ];
+        if (world.activeCount <= 1) {
+          platforms.push({ x: 405, y: 300, w: 58, h: 16, isHelper: true });
+        }
+        return {
+          platforms,
+          hazard: null,
+          button: null,
+          gate: null,
+          movingPlat: null
+        };
+      } else if (world.level === 4) {
+        // Station D: College of Engineering, Automotive Laboratory & COE Skybridge
+        const tramX = 300 + Math.sin(world.animTime * 1.6) * 75;
+        const platforms = [
+          { x: 0, y: 440, w: 210, h: 60, label: "ETC WEST COMPLEX" },
+          { x: 490, y: 305, w: 170, h: 22, label: "COLLEGE OF ENGINEERING" },
+          { x: 525, y: 235, w: 105, h: 20, label: "COE ROOFTOP" },
+          { x: 750, y: 305, w: 150, h: 195, label: "COE SUMMIT" }
+        ];
+        if (world.switchActive === 1) {
+          platforms.push({ x: 660, y: 305, w: 90, h: 18, isBridge: true });
+        }
+        return {
+          platforms,
+          hazard: { x: 210, y: 468, w: 540, h: 32, label: "AUTOMOTIVE LABORATORY PIT" },
+          button: { x: 551, y: 297, w: 48, h: 8, label: "SKYBRIDGE SWITCH" },
+          gate: null,
+          movingPlat: { x: tramX, y: 375, w: 110, h: 20, label: "COE TRAM" }
+        };
+      } else {
+        // Station E: PRISM Plaza, Bleachers & MSU-IIT Gymnasium Dome
+        const platforms = [
+          { x: 0, y: 440, w: 560, h: 60, label: "PRISM PLAZA" },
+          { x: 265, y: 350, w: 165, h: 22, label: "WEST BLEACHERS" },
+          { x: 340, y: 280, w: 200, h: 22, label: "GYMNASIUM CATWALK" },
+          { x: 385, y: 210, w: 110, h: 20, label: "SCOREBOARD BEAM" },
+          { x: 730, y: 280, w: 170, h: 220, label: "MSU-IIT GYMNASIUM DOME" },
+          { x: world.crateX, y: world.crateY, w: 56, h: 56, isCrate: true }
+        ];
+        if (world.switchActive === 1) {
+          platforms.push({ x: 540, y: 280, w: 190, h: 18, isBridge: true });
+        }
+        return {
+          platforms,
+          hazard: { x: 560, y: 468, w: 170, h: 32, label: "GYMNASIUM COURT PIT" },
+          button: { x: 416, y: 272, w: 48, h: 8, label: "DOME BRIDGE" },
+          gate: null,
+          movingPlat: null
+        };
+      }
+    }
+
+    function triggerReset() {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ kind: "reset" }));
+      }
+    }
+
+    window.addEventListener("keydown", e => {
+      if (document.activeElement === catNameInput) return;
+      const k = e.key.toLowerCase();
+      if (k === "r") {
+        triggerReset();
+        return;
+      }
+      if (e.code === "Space" || k === "w" || k === "arrowup") {
+        if (localCat.onGround) {
+          localCat.vy = -435;
+          localCat.onGround = false;
+        }
+      }
+      keys[k] = true;
+    });
+
+    window.addEventListener("keyup", e => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", triggerReset);
+
+    stageSelect.addEventListener("change", () => {
+      if (!socket || socket.readyState !== WebSocket.OPEN) return;
+      socket.send(JSON.stringify({
+        kind: "set_level",
+        level: Number(stageSelect.value)
+      }));
+    });
+
+    document.getElementById("cat-form").addEventListener("submit", e => {
+      e.preventDefault();
+      if (!socket || socket.readyState !== WebSocket.OPEN) return;
+      const idx = Number(catSelect.value);
+      const customName = catNameInput.value.trim();
+      socket.send(JSON.stringify({
+        kind: "customize",
+        catIndex: idx,
+        name: customName || catSelect.options[idx].text
+      }));
+      catNameInput.blur();
+    });
+
+    function connect() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(`${proto}//${location.host}/game`);
+
+      socket.onopen = () => {
+        connPill.textContent = "Connected";
+      };
+
+      socket.onclose = () => {
+        connPill.textContent = "Disconnected";
+        setTimeout(connect, 2000);
+      };
+
+      socket.onmessage = event => {
+        const msg = JSON.parse(event.data);
+        if (msg.kind === "welcome") {
+          myId = msg.id;
+          localCat.x = msg.x;
+          localCat.y = msg.y;
+          localCat.catIndex = msg.catIndex;
+          localCat.name = msg.name;
+          catSelect.value = String(msg.catIndex);
+        } else if (msg.kind === "notice") {
+          addFeed(msg.text);
+        } else if (msg.kind === "level_clear") {
+          world.bannerTimer = 2.6;
+          const nextInfo = CAMPUS_STAGES[msg.nextLevel] || CAMPUS_STAGES[1];
+          world.bannerText = `STAGE CLEAR! Next: ${nextInfo.short}`;
+          addFeed(world.bannerText);
+          localCat.x = 55;
+          localCat.y = 424;
+          localCat.vy = 0;
+        } else if (msg.kind === "state") {
+          const prevLevel = world.level;
+          world.level = msg.level;
+          world.activeCount = msg.activeCount;
+          world.atDoorCount = msg.atDoorCount || 0;
+          world.crateX = msg.crateX;
+          world.crateY = msg.crateY;
+          world.crateSunk = msg.crateSunk || 0;
+          world.switchActive = msg.switchActive || 0;
+          world.keyHolder = msg.keyHolder;
+          world.keyX = msg.keyX;
+          world.keyY = msg.keyY;
+          world.doorX = msg.doorX;
+          world.doorY = msg.doorY;
+
+          if (prevLevel !== world.level) {
+            localCat.x = 55;
+            localCat.y = 424;
+            localCat.vy = 0;
+          }
+
+          const info = CAMPUS_STAGES[world.level] || CAMPUS_STAGES[1];
+          stagePill.textContent = info.short;
+          stageSelect.value = String(world.level);
+          modePill.textContent = `${world.activeCount} Cat${world.activeCount > 1 ? "s" : ""} Connected`;
+
+          const seen = new Set();
+          for (const p of msg.players) {
+            seen.add(p.id);
+            if (p.id === myId) {
+              localCat.catIndex = p.catIndex;
+              localCat.name = p.name;
+              localCat.atDoor = p.atDoor;
+            } else {
+              const existing = remoteCats.get(p.id);
+              if (existing) {
+                existing.prevX = existing.x;
+                existing.targetX = p.x;
+                existing.targetY = p.y;
+                existing.vx = p.vx;
+                existing.facing = p.facing;
+                existing.catIndex = p.catIndex;
+                existing.name = p.name;
+                existing.atDoor = p.atDoor;
+              } else {
+                remoteCats.set(p.id, {
+                  id: p.id,
+                  x: p.x,
+                  y: p.y,
+                  prevX: p.x,
+                  targetX: p.x,
+                  targetY: p.y,
+                  vx: p.vx,
+                  facing: p.facing,
+                  catIndex: p.catIndex,
+                  name: p.name,
+                  atDoor: p.atDoor
+                });
+              }
+            }
+          }
+          for (const id of [...remoteCats.keys()]) {
+            if (!seen.has(id)) remoteCats.delete(id);
+          }
+          renderRoster(msg.players);
+        }
+      };
+    }
+
+    function renderRoster(players) {
+      rosterList.replaceChildren(...players.map(p => {
+        const li = document.createElement("li");
+        const tag = document.createElement("span");
+        tag.className = "cat-tag";
+
+        const swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.background = (CAT_PALETTE[p.catIndex] || CAT_PALETTE[0]).body;
+
+        const label = document.createElement("span");
+        const keyIcon = world.keyHolder === p.id ? " 🔑" : "";
+        label.textContent = (p.id === myId ? `${p.name} (You)` : p.name) + keyIcon;
+        tag.append(swatch, label);
+
+        li.appendChild(tag);
+        if (p.atDoor === 1 && world.keyHolder === 99) {
+          const badge = document.createElement("span");
+          badge.className = "door-badge";
+          badge.textContent = "At Door";
+          li.appendChild(badge);
+        }
+        return li;
+      }));
+    }
+
+    // 20 Hz position & push-intent sync
+    setInterval(() => {
+      if (!socket || socket.readyState !== WebSocket.OPEN || myId === null) return;
+      socket.send(JSON.stringify({
+        kind: "move",
+        x: Math.round(localCat.x),
+        y: Math.round(localCat.y),
+        vx: Math.round(localCat.vx),
+        facing: localCat.facing,
+        pushDir: localCat.pushDir
+      }));
+    }, 50);
+
+    function update(dt) {
+      const prevAnim = world.animTime;
+      world.animTime += dt;
+      if (world.bannerTimer > 0) {
+        world.bannerTimer = Math.max(0, world.bannerTimer - dt);
+      }
+
+      const blend = Math.min(1, dt * 16);
+      for (const rc of remoteCats.values()) {
+        rc.prevX = rc.x;
+        rc.x += (rc.targetX - rc.x) * blend;
+        rc.y += (rc.targetY - rc.y) * blend;
+      }
+
+      const moveSpeed = 235;
+      let dir = 0;
+      if (keys["a"] || keys["arrowleft"]) dir -= 1;
+      if (keys["d"] || keys["arrowright"]) dir += 1;
+
+      localCat.vx = dir * moveSpeed;
+      localCat.pushDir = 0;
+      if (dir !== 0) localCat.facing = dir;
+
+      const prevX = localCat.x;
+      const prevY = localCat.y;
+
+      localCat.x = Math.max(20, Math.min(880, localCat.x + localCat.vx * dt));
+      localCat.vy = Math.min(850, localCat.vy + 1250 * dt);
+      localCat.y += localCat.vy * dt;
+      localCat.onGround = false;
+
+      const geom = getStageGeometry();
+      const solids = [...geom.platforms];
+      if (geom.gate && !geom.gate.open) {
+        solids.push(geom.gate);
+      }
+      if (geom.movingPlat) {
+        const prevTram = 300 + Math.sin(prevAnim * 1.6) * 75;
+        geom.movingPlat.deltaX = geom.movingPlat.x - prevTram;
+        solids.push(geom.movingPlat);
+      }
+
+      const halfW = 15;
+      const halfH = 16;
+
+      for (const plat of solids) {
+        const overlapX = (localCat.x + halfW > plat.x) && (localCat.x - halfW < plat.x + plat.w);
+        const overlapY = (localCat.y + halfH > plat.y) && (localCat.y - halfH < plat.y + plat.h);
+
+        if (overlapX && overlapY) {
+          if (prevY + halfH <= plat.y + 9 && localCat.vy >= 0) {
+            localCat.y = plat.y - halfH;
+            localCat.vy = 0;
+            localCat.onGround = true;
+            if (plat.deltaX) {
+              localCat.x += plat.deltaX;
+            }
+          } else if (prevY - halfH >= plat.y + plat.h - 9 && localCat.vy < 0) {
+            localCat.y = plat.y + plat.h + halfH;
+            localCat.vy = 0;
+          } else if (prevX + halfW <= plat.x + 10) {
+            localCat.x = plat.x - halfW;
+            if (plat.isCrate && dir > 0) localCat.pushDir = 1;
+          } else if (prevX - halfW >= plat.x + plat.w - 10) {
+            localCat.x = plat.x + plat.w + halfW;
+            if (plat.isCrate && dir < 0) localCat.pushDir = -1;
+          } else if (plat.isCrate) {
+            const center = plat.x + plat.w / 2;
+            if (localCat.x < center) {
+              localCat.x = plat.x - halfW;
+              if (dir > 0) localCat.pushDir = 1;
+            } else {
+              localCat.x = plat.x + plat.w + halfW;
+              if (dir < 0) localCat.pushDir = -1;
+            }
+          }
+        }
+      }
+
+      // Pico Park Head-Stacking Collision
+      if (localCat.vy >= 0) {
+        for (const rc of remoteCats.values()) {
+          const horizAlign = Math.abs(localCat.x - rc.x) < 26;
+          const catTop = rc.y - halfH;
+          if (horizAlign && prevY + halfH <= catTop + 10 && localCat.y + halfH >= catTop) {
+            localCat.y = catTop - halfH;
+            localCat.vy = 0;
+            localCat.onGround = true;
+            localCat.x += (rc.x - rc.prevX);
+          }
+        }
+      }
+
+      // Smooth spring-trailing key interpolation
+      let targetKeyX = world.keyX;
+      let targetKeyY = world.keyY;
+      if (world.keyHolder === myId) {
+        targetKeyX = localCat.x - localCat.facing * 24;
+        targetKeyY = localCat.y - 8;
+      } else if (remoteCats.has(world.keyHolder)) {
+        const carrier = remoteCats.get(world.keyHolder);
+        targetKeyX = carrier.x - carrier.facing * 24;
+        targetKeyY = carrier.y - 8;
+      }
+      const keyBlend = Math.min(1, dt * 13);
+      world.keyRenderX += (targetKeyX - world.keyRenderX) * keyBlend;
+      world.keyRenderY += (targetKeyY - world.keyRenderY) * keyBlend;
+
+      // Hazard / Pit check
+      if (geom.hazard) {
+        const h = geom.hazard;
+        const hitHazard = (localCat.x + halfW > h.x) && (localCat.x - halfW < h.x + h.w) &&
+                          (localCat.y + halfH > h.y) && (localCat.y - halfH < h.y + h.h);
+        if (hitHazard) {
+          triggerReset();
+          localCat.x = 55;
+          localCat.y = 424;
+          localCat.vy = 0;
+          return;
+        }
+      }
+      if (localCat.y > 515) {
+        triggerReset();
+        localCat.x = 55;
+        localCat.y = 424;
+        localCat.vy = 0;
+      }
+    }
+
+    function drawCampusRouteHUD() {
+      const info = CAMPUS_STAGES[world.level] || CAMPUS_STAGES[1];
+
+      ctx.fillStyle = "#2c1d18";
+      ctx.fillRect(0, 0, canvas.width, 34);
+
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#f2cc8f";
+      ctx.fillText(info.title, 14, 21);
+
+      const stations = ["A", "B", "C", "D", "E"];
+      const startX = 720;
+      const y = 17;
+
+      ctx.strokeStyle = "#7b1113";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(startX, y);
+      ctx.lineTo(startX + 140, y);
+      ctx.stroke();
+
+      for (let i = 0; i < stations.length; i++) {
+        const sx = startX + i * 35;
+        const active = (i + 1) === world.level;
+        const passed = (i + 1) < world.level;
+
+        ctx.beginPath();
+        ctx.arc(sx, y, active ? 10 : 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = active ? "#f2cc8f" : passed ? "#52b788" : "#4a332d";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#fffdf9";
+        ctx.stroke();
+
+        ctx.font = "700 9px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = active ? "#2c1d18" : "#fffdf9";
+        ctx.fillText(stations[i], sx, y + 3);
+      }
+    }
+
+    function drawGymDomeBackdrop() {
+      if (world.level !== 5) return;
+      ctx.save();
+      ctx.fillStyle = "#f2ece1";
+      ctx.beginPath();
+      ctx.arc(815, 280, 95, Math.PI, 0);
+      ctx.fill();
+      ctx.strokeStyle = "#cbbba8";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPicoDoor() {
+      const unlocked = world.keyHolder === 99;
+      const dx = world.doorX - 24;
+      const dy = world.doorY;
+      const dw = 48;
+      const dh = 56;
+
+      // Pico Park Door Counter Badge above door (0 / N)
+      ctx.fillStyle = "#2c1d18";
+      ctx.beginPath();
+      ctx.roundRect(world.doorX - 24, dy - 24, 48, 18, 9);
+      ctx.fill();
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = unlocked ? "#80ed99" : "#f2cc8f";
+      ctx.fillText(`${world.atDoorCount} / ${world.activeCount}`, world.doorX, dy - 11);
+
+      // Door Frame
+      ctx.fillStyle = unlocked ? "#52b788" : "#ff7a59";
+      ctx.strokeStyle = "#2c1d18";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(dx, dy, dw, dh, [6, 6, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner Door Panel
+      ctx.fillStyle = unlocked ? "#d8f3dc" : "#fffdf7";
+      ctx.fillRect(dx + 6, dy + 6, dw - 12, dh - 6);
+      ctx.strokeRect(dx + 6, dy + 6, dw - 12, dh - 6);
+
+      // Keyhole / Handle
+      ctx.fillStyle = "#2c1d18";
+      ctx.beginPath();
+      ctx.arc(dx + dw - 12, dy + 31, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawCat(cat, isLocal) {
+      const palette = CAT_PALETTE[cat.catIndex] || CAT_PALETTE[0];
+      const bob = Math.abs(cat.vx || 0) > 10 ? Math.sin(world.animTime * 18) * 2 : 0;
+
+      ctx.save();
+      ctx.translate(cat.x, cat.y + bob);
+
+      // Tail
+      ctx.save();
+      ctx.strokeStyle = "#2c1d18";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      const tailWag = Math.sin(world.animTime * 6 + cat.x * 0.05) * 5;
+      ctx.beginPath();
+      ctx.moveTo(-cat.facing * 12, 8);
+      ctx.quadraticCurveTo(-cat.facing * 24, 2 + tailWag, -cat.facing * 20, -8 + tailWag);
+      ctx.stroke();
+      ctx.strokeStyle = palette.body;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+
+      // Ears
+      ctx.fillStyle = palette.ear;
+      ctx.strokeStyle = "#2c1d18";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-13, -10);
+      ctx.lineTo(-9, -22);
+      ctx.lineTo(-2, -13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(13, -10);
+      ctx.lineTo(9, -22);
+      ctx.lineTo(2, -13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Pico Park Square-Rounded Cat Body
+      ctx.fillStyle = palette.body;
+      ctx.beginPath();
+      ctx.roundRect(-15, -15, 30, 31, 8);
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "#2c1d18";
+      ctx.stroke();
+
+      // MSU-IIT Collar
+      ctx.fillStyle = palette.collar;
+      ctx.fillRect(-13, 6, 26, 4);
+
+      // Eyes
+      const eyeOffset = cat.facing * 3;
+      const isDarkCat = cat.catIndex === 2;
+      ctx.fillStyle = isDarkCat ? "#f2cc8f" : "#2c1d18";
+      ctx.beginPath();
+      ctx.arc(-5 + eyeOffset, -3, 2.3, 0, Math.PI * 2);
+      ctx.arc(5 + eyeOffset, -3, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Whiskers
+      ctx.strokeStyle = isDarkCat ? "rgba(255,255,255,0.55)" : "rgba(44,29,24,0.55)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-16, 0); ctx.lineTo(-10, 1);
+      ctx.moveTo(16, 0); ctx.lineTo(10, 1);
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Nameplate
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#2c1d18";
+      const label = isLocal ? `${cat.name} (You)` : cat.name;
+      ctx.fillText(label, cat.x, cat.y - 26);
+    }
+
+    function drawKey(kx, ky) {
+      const floatY = ky + Math.sin(world.animTime * 4) * 3.5;
+      ctx.save();
+      ctx.translate(kx, floatY);
+
+      ctx.fillStyle = "#ffbe0b";
+      ctx.strokeStyle = "#2c1d18";
+      ctx.lineWidth = 2.2;
+
+      ctx.beginPath();
+      ctx.arc(0, -6, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillRect(-2.5, 0, 5, 13);
+      ctx.strokeRect(-2.5, 0, 5, 13);
+      ctx.fillRect(2.5, 6, 5, 3);
+      ctx.fillRect(2.5, 10, 5, 3);
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle Pico Park graph-paper grid on warm ivory background
+      ctx.strokeStyle = "rgba(44, 29, 24, 0.05)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= canvas.width; x += 45) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y <= canvas.height; y += 45) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      drawGymDomeBackdrop();
+
+      const geom = getStageGeometry();
+
+      // Hazard Pit
+      if (geom.hazard) {
+        ctx.fillStyle = "#d62828";
+        ctx.fillRect(geom.hazard.x, geom.hazard.y, geom.hazard.w, geom.hazard.h);
+        if (geom.hazard.label) {
+          ctx.fillStyle = "#fffdf9";
+          ctx.font = "700 9px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(geom.hazard.label, geom.hazard.x + geom.hazard.w / 2, geom.hazard.y + 19);
+        }
+      }
+
+      // Retractable Gate & Dashed Link (Station B)
+      if (geom.gate) {
+        if (geom.button) {
+          ctx.save();
+          ctx.strokeStyle = "#ff7a59";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(geom.button.x + geom.button.w / 2, geom.button.y + 4);
+          ctx.lineTo(geom.gate.x + geom.gate.w / 2, geom.gate.y + 15);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (!geom.gate.open) {
+          ctx.fillStyle = "#ff7a59";
+          ctx.strokeStyle = "#2c1d18";
+          ctx.lineWidth = 2.4;
+          ctx.fillRect(geom.gate.x, geom.gate.y, geom.gate.w, geom.gate.h);
+          ctx.strokeRect(geom.gate.x, geom.gate.y, geom.gate.w, geom.gate.h);
+        } else {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 122, 89, 0.35)";
+          ctx.setLineDash([4, 4]);
+          ctx.strokeRect(geom.gate.x, geom.gate.y, geom.gate.w, geom.gate.h);
+          ctx.restore();
+        }
+      }
+
+      // Pico Park Floor Button
+      if (geom.button) {
+        const pressed = world.switchActive === 1;
+        const bh = pressed ? 4 : geom.button.h;
+        const by = pressed ? geom.button.y + 4 : geom.button.y;
+        ctx.fillStyle = pressed ? "#52b788" : "#ff7a59";
+        ctx.strokeStyle = "#2c1d18";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(geom.button.x, by, geom.button.w, bh, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#2c1d18";
+        ctx.font = "700 9px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(geom.button.label, geom.button.x + geom.button.w / 2, geom.button.y - 6);
+      }
+
+      // Moving Platform (Station D Engineering Tram)
+      if (geom.movingPlat) {
+        const mp = geom.movingPlat;
+        ctx.fillStyle = "#f4a261";
+        ctx.strokeStyle = "#2c1d18";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(mp.x, mp.y, mp.w, mp.h, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#2c1d18";
+        ctx.font = "700 9px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(mp.label, mp.x + mp.w / 2, mp.y + 13);
+      }
+
+      // Platforms & Pico Park Numbered Push-Blocks
+      for (const plat of geom.platforms) {
+        if (plat.isCrate) {
+          ctx.fillStyle = world.crateSunk === 1 ? "#8d6e63" : "#ffbe0b";
+          ctx.strokeStyle = "#2c1d18";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#2c1d18";
+          ctx.font = "800 20px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          const req = Math.min(4, Math.max(1, world.activeCount));
+          ctx.fillText(world.crateSunk === 1 ? "✓" : String(req), plat.x + plat.w / 2, plat.y + 35);
+        } else if (plat.isBridge) {
+          ctx.fillStyle = "#52b788";
+          ctx.strokeStyle = "#2c1d18";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 4);
+          ctx.fill();
+          ctx.stroke();
+        } else if (plat.isHelper) {
+          ctx.save();
+          ctx.fillStyle = "rgba(244, 162, 97, 0.28)";
+          ctx.strokeStyle = "#2c1d18";
+          ctx.setLineDash([4, 4]);
+          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = "#e06d53";
+          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+          ctx.fillStyle = "#7b1113";
+          ctx.fillRect(plat.x, plat.y, plat.w, 6);
+
+          ctx.strokeStyle = "#2c1d18";
+          ctx.lineWidth = 2.4;
+          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+
+          if (plat.label) {
+            ctx.fillStyle = "#fffdf9";
+            ctx.font = "700 10px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(plat.label, plat.x + plat.w / 2, plat.y + 18);
+          }
+        }
+      }
+
+      drawPicoDoor();
+
+      // Key rendering with smooth spring-trailing follow
+      if (world.keyHolder !== 99) {
+        drawKey(world.keyRenderX, world.keyRenderY);
+      }
+
+      // Draw Cats
+      for (const rc of remoteCats.values()) {
+        drawCat(rc, false);
+      }
+      if (myId !== null) {
+        drawCat(localCat, true);
+      }
+
+      drawCampusRouteHUD();
+
+      // Stage Clear Banner Overlay
+      if (world.bannerTimer > 0) {
+        ctx.fillStyle = "rgba(44, 29, 24, 0.90)";
+        ctx.fillRect(0, 205, canvas.width, 75);
+        ctx.fillStyle = "#f2cc8f";
+        ctx.font = "700 19px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(world.bannerText, canvas.width / 2, 249);
+      }
+    }
+
+    let lastTime = performance.now();
+    let frames = 0;
+    let fpsClock = lastTime;
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      update(dt);
+      render();
+
+      frames++;
+      if (now - fpsClock >= 1000) {
+        fpsPill.textContent = `${frames} FPS`;
+        frames = 0;
+        fpsClock = now;
+      }
+      requestAnimationFrame(loop);
+    }
+
+    connect();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
